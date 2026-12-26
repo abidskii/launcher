@@ -24,6 +24,7 @@ add_executable(launcher
     src/app_launcher.cpp
     src/app_icon.cpp
     src/desktop.cpp
+    src/search.cpp
 )
 target_include_directories(launcher PRIVATE include)
 
@@ -34,3 +35,15 @@ if(MSVC)
 endif()
 
 target_link_libraries(launcher PRIVATE raylib shell32 ole32 uuid comctl32 windowscodecs)
+
+enable_testing()
+add_executable(search_tests tests/search_tests.cpp src/search.cpp)
+target_include_directories(search_tests PRIVATE include)
+add_test(NAME search_ranking COMMAND search_tests)
+
+add_executable(launcher_bench EXCLUDE_FROM_ALL
+    benchmarks/bench.cpp benchmarks/probe.cpp
+    src/app_icon.cpp src/app_indexer.cpp src/search.cpp
+)
+target_include_directories(launcher_bench PRIVATE include)
+target_link_libraries(launcher_bench PRIVATE raylib shell32 ole32 uuid windowscodecs psapi)
