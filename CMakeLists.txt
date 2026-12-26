@@ -31,6 +31,7 @@ add_executable(launcher
     src/app_launcher.cpp
     src/app_icon.cpp
     src/desktop.cpp
+    src/startup.cpp
 )
 target_include_directories(launcher PRIVATE include)
 
@@ -40,7 +41,7 @@ if(MSVC)
     target_link_options(launcher PRIVATE "$<$<CONFIG:Release>:/ENTRY:mainCRTStartup>")
 endif()
 
-target_link_libraries(launcher PRIVATE launcher_index launcher_search raylib shell32 ole32 uuid comctl32 windowscodecs)
+target_link_libraries(launcher PRIVATE launcher_index launcher_search raylib shell32 ole32 uuid comctl32 windowscodecs advapi32)
 
 enable_testing()
 add_executable(search_tests tests/search_tests.cpp)

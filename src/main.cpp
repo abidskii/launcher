@@ -4,6 +4,7 @@
 #include "desktop.hpp"
 #include "index_watcher.hpp"
 #include "search.hpp"
+#include "startup.hpp"
 #include "usage_history.hpp"
 #include "raylib.h"
 #include <algorithm>
@@ -16,8 +17,12 @@
 
 int main(int argc, char* argv[])
 {
+    const std::string_view option = argc > 1 ? argv[1] : "";
+    if (argc == 2 && (option == "--enable-startup" || option == "--disable-startup"))
+        return startup::setEnabled(option == "--enable-startup") ? 0 : 1;
+
     UsageHistory history;
-    if (argc >= 2 && std::string_view(argv[1]) == "--list-apps")
+    if (option == "--list-apps")
     {
         const auto applications = indexApplications();
         for (const auto* app : filterApps(applications, argc > 2 ? argv[2] : "", &history))
@@ -25,7 +30,12 @@ int main(int argc, char* argv[])
         return 0;
     }
 
+    const bool background = argc == 2 && option == "--background";
+    if (!desktop::claimInstance(background))
+        return 0;
+
     SetConfigFlags(
+        (background ? FLAG_WINDOW_HIDDEN : 0) |
         FLAG_WINDOW_UNDECORATED |
         FLAG_WINDOW_TOPMOST |
         FLAG_WINDOW_ALWAYS_RUN);

@@ -2,6 +2,7 @@
 
 namespace desktop
 {
+    bool claimInstance(bool background);
     void attach(void* window);
     void detach();
     bool shouldHide();
