@@ -18,7 +18,13 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(raylib)
 
-add_executable(launcher src/main.cpp src/app_indexer.cpp)
+add_executable(launcher src/main.cpp src/app_indexer.cpp src/app_launcher.cpp src/desktop.cpp)
 target_include_directories(launcher PRIVATE include)
 
-target_link_libraries(launcher PRIVATE raylib shell32 ole32 uuid)
+set_target_properties(launcher PROPERTIES WIN32_EXECUTABLE "$<CONFIG:Release>")
+if(MSVC)
+    # Keep main() as the entry point for the Windows GUI build.
+    target_link_options(launcher PRIVATE "$<$<CONFIG:Release>:/ENTRY:mainCRTStartup>")
+endif()
+
+target_link_libraries(launcher PRIVATE raylib shell32 ole32 uuid comctl32)
