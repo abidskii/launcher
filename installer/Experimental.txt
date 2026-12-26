@@ -1,0 +1,7 @@
+Launcher is an unfinished personal project. Much of the code was generated with AI.
+
+Testing has been limited. Bugs could cause crashes, open the wrong app, or interrupt your work. The software has not had an independent security audit.
+
+Save your work before trying Launcher. Avoid relying on it for critical tasks. On a work computer, check with your IT team first.
+
+Use Launcher at your own risk. If you are uncomfortable with these risks, cancel setup.

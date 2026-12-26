@@ -3,6 +3,7 @@
 
 #include <windows.h>
 #include <shellapi.h>
+#include <shlobj.h>
 
 bool launchApplication(const Application& app)
 {
@@ -15,9 +16,19 @@ bool launchApplication(const Application& app)
     request.cbSize = sizeof(request);
     request.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
     request.lpVerb = L"open";
-    request.lpFile = app.path.c_str();
     request.nShow = SW_SHOWNORMAL;
-    const bool opened = ShellExecuteExW(&request) != FALSE;
+    PIDLIST_ABSOLUTE item = nullptr;
+    const bool packaged = app.path.starts_with(appsFolderPrefix);
+    if (packaged)
+    {
+        SHParseDisplayName(app.path.c_str(), nullptr, &item, 0, nullptr);
+        request.fMask |= SEE_MASK_IDLIST;
+        request.lpIDList = item;
+    }
+    else
+        request.lpFile = app.path.c_str();
+    const bool opened = (!packaged || item) && ShellExecuteExW(&request) != FALSE;
+    CoTaskMemFree(item);
 
     if (SUCCEEDED(init))
         CoUninitialize();

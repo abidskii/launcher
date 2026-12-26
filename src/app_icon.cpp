@@ -1,13 +1,15 @@
 #include "app_icon.hpp"
+#include "app_indexer.hpp"
 
 #include <windows.h>
 #include <shellapi.h>
+#include <shlobj.h>
 #include <wincodec.h>
 #include <wrl/client.h>
 
 using Microsoft::WRL::ComPtr;
 
-static AppIcon readShortcut(const std::wstring& path)
+static AppIcon readShellIcon(const std::wstring& path)
 {
     ComPtr<IWICImagingFactory> factory;
     if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
@@ -15,7 +17,14 @@ static AppIcon readShortcut(const std::wstring& path)
         return {};
 
     SHFILEINFOW info{};
-    if (!SHGetFileInfoW(path.c_str(), 0, &info, sizeof(info), SHGFI_ICON | SHGFI_LARGEICON))
+    PIDLIST_ABSOLUTE item = nullptr;
+    if (path.starts_with(appsFolderPrefix) && FAILED(SHParseDisplayName(path.c_str(), nullptr, &item, 0, nullptr)))
+        return {};
+    const auto source = item ? reinterpret_cast<LPCWSTR>(item) : path.c_str();
+    const auto resultIcon = SHGetFileInfoW(source, 0, &info, sizeof(info),
+                                           SHGFI_ICON | SHGFI_LARGEICON | (item ? SHGFI_PIDL : 0));
+    CoTaskMemFree(item);
+    if (!resultIcon || !info.hIcon)
         return {};
 
     ComPtr<IWICBitmap> bitmap;
@@ -45,7 +54,7 @@ AppIcon readAppIcon(const std::wstring& path)
 {
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)))
         return {};
-    AppIcon icon = readShortcut(path);
+    AppIcon icon = readShellIcon(path);
     CoUninitialize();
     return icon;
 }

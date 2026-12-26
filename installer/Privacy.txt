@@ -1,0 +1,11 @@
+Launcher for Windows
+
+Quit any running Launcher from its tray menu before installing, updating or uninstalling. Open Launcher (abidskii) from Start after setup. Ctrl+Space shows or hides it. Right-click its tray icon to quit or change sign-in startup.
+
+This installer adds Launcher, license notices, this notice, a Start menu shortcut and an uninstaller for your Windows account. It does not install a service, browser extension, updater or advertising software.
+
+Launcher reads your Start menu shortcuts and registered Windows apps. It uses Windows Shell to retrieve icons and open your selection. Search text stays in memory. Launcher does not send analytics, collect passwords, or save searches. Windows, shortcut targets, shell extensions and apps you open may access the network independently. Only open shortcuts you trust.
+
+Both setup options start unchecked. Sign-in startup uses your account's Windows Run entry. Choosing it replaces any previous abidskii.Launcher startup entry. Leaving it unchecked preserves a separate development copy's startup entry.
+
+Optional local ranking stores shortcut paths or app IDs, launch counts and last launch times in a plain-text file at %LOCALAPPDATA%\Launcher\usage.tsv. Enabling it can reuse existing history. When disabled, this installed build ignores that file. Setup and uninstall leave existing history intact. To erase it, quit Launcher and delete that file. Rerun setup to change the ranking option.

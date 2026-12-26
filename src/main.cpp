@@ -11,6 +11,7 @@
 #include <chrono>
 #include <future>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -21,11 +22,13 @@ int main(int argc, char* argv[])
     if (argc == 2 && (option == "--enable-startup" || option == "--disable-startup"))
         return startup::setEnabled(option == "--enable-startup") ? 0 : 1;
 
-    UsageHistory history;
+    std::unique_ptr<UsageHistory> history;
+    if (startup::localHistoryEnabled())
+        history = std::make_unique<UsageHistory>();
     if (option == "--list-apps")
     {
         const auto applications = indexApplications();
-        for (const auto* app : filterApps(applications, argc > 2 ? argv[2] : "", &history))
+        for (const auto* app : filterApps(applications, argc > 2 ? argv[2] : "", history.get()))
             std::cout << app->name << '\n';
         return 0;
     }
@@ -63,12 +66,12 @@ int main(int argc, char* argv[])
 
     Rectangle searchBar = {20, 20, 760, 50};
     std::string searchQuery;
-    auto matches = filterApps(applications, searchQuery, &history);
+    auto matches = filterApps(applications, searchQuery, history.get());
     int firstRow = 0;
     int selectedRow = 0;
     bool launchFailed = false;
     const auto resetResults = [&]() {
-        matches = filterApps(applications, searchQuery, &history);
+        matches = filterApps(applications, searchQuery, history.get());
         firstRow = selectedRow = 0;
         launchFailed = false;
     };
@@ -165,7 +168,7 @@ int main(int argc, char* argv[])
         {
             if (launchApplication(*matches[selectedRow]))
             {
-                if (!history.recordLaunch(matches[selectedRow]->path))
+                if (history && !history->recordLaunch(matches[selectedRow]->path))
                     TraceLog(LOG_WARNING, "Could not save launch history");
                 if (!desktop::hide())
                     break;
@@ -214,7 +217,7 @@ int main(int argc, char* argv[])
         if (indexing)
             DrawText("Finding applications...", 35, 100, 20, muted);
         else if (count == 0)
-            DrawText(applications.empty() ? "No shortcuts found" : "No matching applications",
+            DrawText(applications.empty() ? "No applications found" : "No matching applications",
                      35, 100, 20, muted);
 
         drawResults(matches, icons, firstRow, endRow, selectedRow);
@@ -222,7 +225,7 @@ int main(int argc, char* argv[])
         if (count > 0)
             DrawText(TextFormat("%d-%d of %d", firstRow + 1, endRow, count), 35, 415, 16, muted);
         if (launchFailed)
-            DrawText("Could not open this shortcut. Check its target or try another.",
+            DrawText("Could not open this application. Try another result.",
                      185, 415, 16, Color{255, 160, 165, 255});
         else if (count > 0)
             DrawText("Arrows or click to select   |   Enter to open", 380, 415, 16, muted);

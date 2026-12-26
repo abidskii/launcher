@@ -9,7 +9,7 @@
 class IndexWatcher
 {
 public:
-    IndexWatcher(void* window, ProgramFolders folders = programFolders());
+    IndexWatcher(void* window, ProgramFolders folders = programFolders(), bool includePackaged = true);
     std::optional<std::vector<Application>> takeUpdate();
     void stop();
 

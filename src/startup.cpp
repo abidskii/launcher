@@ -19,6 +19,19 @@ namespace startup
         }
     }
 
+    bool localHistoryEnabled()
+    {
+#ifdef LAUNCHER_PACKAGE
+        DWORD value = 0;
+        DWORD size = sizeof(value);
+        return RegGetValueW(HKEY_CURRENT_USER, L"Software\\abidskii\\Launcher",
+                            L"LocalHistory", RRF_RT_REG_DWORD, nullptr, &value, &size)
+                   == ERROR_SUCCESS && value == 1;
+#else
+        return true;
+#endif
+    }
+
     bool enabled()
     {
         wchar_t value[MAX_PATH + 1]{};
@@ -33,6 +46,8 @@ namespace startup
     {
         if (!enable)
         {
+            if (!enabled())
+                return true;
             const auto result = RegDeleteKeyValueW(HKEY_CURRENT_USER, runKey, valueName);
             return result == ERROR_SUCCESS || result == ERROR_FILE_NOT_FOUND;
         }

@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <filesystem>
 #include <shlobj.h>
+#include <propkey.h>
+#include <set>
 #include <wrl/client.h>
 #include <map>
 #include <tuple>
@@ -86,13 +88,50 @@ static void scanPrograms(const fs::path& root, Seen& seen, std::vector<Applicati
     }
 }
 
-std::vector<Application> indexApplications(const ProgramFolders& folders)
+static void scanPackagedApps(std::vector<Application>& apps)
+{
+    using Microsoft::WRL::ComPtr;
+    ComPtr<IShellItem> folder;
+    ComPtr<IEnumShellItems> items;
+    if (FAILED(SHGetKnownFolderItem(FOLDERID_AppsFolder, KF_FLAG_DEFAULT, nullptr, IID_PPV_ARGS(&folder)))
+        || FAILED(folder->BindToHandler(nullptr, BHID_EnumItems, IID_PPV_ARGS(&items))))
+        return;
+
+    std::set<std::wstring> seen;
+    ComPtr<IShellItem> item;
+    while (items->Next(1, item.ReleaseAndGetAddressOf(), nullptr) == S_OK)
+    {
+        ComPtr<IShellItem2> details;
+        PWSTR id = nullptr;
+        if (FAILED(item.As(&details)) || FAILED(details->GetString(PKEY_AppUserModel_ID, &id)) || !id)
+            continue;
+        std::wstring appId(id);
+        CoTaskMemFree(id);
+        // Desktop shortcuts are also listed here. Only add package-family!application IDs.
+        const auto separator = appId.find(L'!');
+        if (separator == std::wstring::npos || appId.find(L'_') >= separator ||
+            separator + 1 == appId.size() || !seen.insert(appId).second)
+            continue;
+
+        PWSTR display = nullptr;
+        if (FAILED(item->GetDisplayName(SIGDN_NORMALDISPLAY, &display)) || !display)
+            continue;
+        const auto name = fs::path(display).u8string();
+        CoTaskMemFree(display);
+        if (!name.empty())
+            apps.push_back({std::string(name.begin(), name.end()), appsFolderPrefix + appId});
+    }
+}
+
+std::vector<Application> indexApplications(const ProgramFolders& folders, bool includePackaged)
 {
     std::vector<Application> apps;
     Seen seen;
     const HRESULT init = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     for (const auto& root : folders)
         scanPrograms(root, seen, apps);
+    if (includePackaged)
+        scanPackagedApps(apps);
     if (SUCCEEDED(init))
         CoUninitialize();
     std::ranges::sort(apps, {}, &Application::name);

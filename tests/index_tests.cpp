@@ -48,7 +48,7 @@ int main(int, char** argv)
         shortcut(user / "nested/App.lnk", target);
         shortcut(shared / "App.lnk", target);
         shortcut(shared / "Missing.lnk", root / "missing.exe");
-        IndexWatcher watcher(nullptr, {user, shared});
+        IndexWatcher watcher(nullptr, {user, shared}, false);
         const auto initial = nextIndex(watcher, 1);
         if (fs::path(initial[0].path) != user / "nested/App.lnk" || initial[0].duplicatePaths.size() != 1)
             throw std::runtime_error("Expected one merged result, preferring user shortcut");

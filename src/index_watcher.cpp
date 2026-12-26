@@ -2,8 +2,8 @@
 #include <windows.h>
 #include <utility>
 
-IndexWatcher::IndexWatcher(void* window, ProgramFolders folders)
-    : worker([this, hwnd = static_cast<HWND>(window), roots = std::move(folders)](std::stop_token stop) {
+IndexWatcher::IndexWatcher(void* window, ProgramFolders folders, bool includePackaged)
+    : worker([this, hwnd = static_cast<HWND>(window), roots = std::move(folders), includePackaged](std::stop_token stop) {
         HANDLE cancel = CreateEventW(nullptr, TRUE, FALSE, nullptr);
         std::vector<HANDLE> handles{cancel};
         constexpr DWORD changes = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME |
@@ -15,7 +15,7 @@ IndexWatcher::IndexWatcher(void* window, ProgramFolders folders)
                 handles.push_back(watch);
         }
         const auto publish = [&] {
-            auto apps = indexApplications(roots);
+            auto apps = indexApplications(roots, includePackaged);
             {
                 std::lock_guard lock(mutex);
                 pending = std::move(apps);

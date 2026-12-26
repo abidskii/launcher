@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(Launcher LANGUAGES C CXX)
+project(Launcher VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -8,12 +8,20 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(FetchContent)
 
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+option(LAUNCHER_PACKAGE "Build a standalone launcher with opt-in local history" OFF)
+if(MSVC AND LAUNCHER_PACKAGE)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+set(CUSTOMIZE_BUILD ON CACHE BOOL "" FORCE)
+set(SUPPORT_SCREEN_CAPTURE OFF CACHE BOOL "" FORCE)
+set(SUPPORT_GIF_RECORDING OFF CACHE BOOL "" FORCE)
+set(SUPPORT_AUTOMATION_EVENTS OFF CACHE BOOL "" FORCE)
+set(SUPPORT_MODULE_RAUDIO OFF CACHE BOOL "" FORCE)
 
 FetchContent_Declare(
     raylib
     GIT_REPOSITORY https://github.com/raysan5/raylib.git
-    GIT_TAG 5.5
-    GIT_SHALLOW TRUE
+    GIT_TAG c1ab645ca298a2801097931d1079b10ff7eb9df8 # raylib 5.5
 )
 
 FetchContent_MakeAvailable(raylib)
@@ -34,6 +42,9 @@ add_executable(launcher
     src/startup.cpp
 )
 target_include_directories(launcher PRIVATE include)
+if(LAUNCHER_PACKAGE)
+    target_compile_definitions(launcher PRIVATE LAUNCHER_PACKAGE)
+endif()
 
 set_target_properties(launcher PROPERTIES WIN32_EXECUTABLE "$<CONFIG:Release>")
 if(MSVC)
