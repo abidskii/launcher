@@ -1,4 +1,5 @@
 #include "search.hpp"
+#include "usage_history.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -71,27 +72,35 @@ namespace
 }
 
 std::vector<const Application*> filterApps(
-    const std::vector<Application>& applications, std::string_view query)
+    const std::vector<Application>& applications, std::string_view query,
+    const UsageHistory* history)
 {
     std::vector<const Application*> matches;
     matches.reserve(applications.size());
-    if (query.empty())
+    if (query.empty() && !history)
     {
         for (const auto& app : applications)
             matches.push_back(&app);
         return matches;
     }
 
-    struct Result { Rank rank; const Application* app; };
+    struct Result { Rank rank; Usage usage; const Application* app; };
     std::vector<Result> ranked;
+    ranked.reserve(applications.size());
     const auto needle = lowercase(query);
     for (const auto& app : applications)
     {
-        if (auto rank = rankName(lowercase(app.name), needle))
-            ranked.push_back({*rank, &app});
+        const auto rank = needle.empty() ? std::optional{Rank{Match::exact}}
+                                         : rankName(lowercase(app.name), needle);
+        if (rank)
+            ranked.push_back({*rank, history ? history->lookup(app.path) : Usage{}, &app});
     }
     // Preserve the index's alphabetical order for ties.
-    std::ranges::stable_sort(ranked, {}, &Result::rank);
+    std::ranges::stable_sort(ranked, [](const Result& a, const Result& b) {
+        if (a.rank != b.rank)
+            return a.rank < b.rank;
+        return a.usage > b.usage;
+    });
     for (const auto& result : ranked)
         matches.push_back(result.app);
     return matches;

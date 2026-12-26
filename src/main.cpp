@@ -3,6 +3,7 @@
 #include "app_launcher.hpp"
 #include "desktop.hpp"
 #include "search.hpp"
+#include "usage_history.hpp"
 #include "raylib.h"
 #include <algorithm>
 #include <chrono>
@@ -15,9 +16,10 @@
 int main(int argc, char* argv[])
 {
     const auto applications = indexApplications();
+    UsageHistory history;
     if (argc >= 2 && std::string_view(argv[1]) == "--list-apps")
     {
-        for (const auto* app : filterApps(applications, argc > 2 ? argv[2] : ""))
+        for (const auto* app : filterApps(applications, argc > 2 ? argv[2] : "", &history))
             std::cout << app->name << '\n';
         return 0;
     }
@@ -42,12 +44,12 @@ int main(int argc, char* argv[])
 
     Rectangle searchBar = {20, 20, 760, 50};
     std::string searchQuery;
-    auto matches = filterApps(applications, searchQuery);
+    auto matches = filterApps(applications, searchQuery, &history);
     int firstRow = 0;
     int selectedRow = 0;
     bool launchFailed = false;
     const auto resetResults = [&]() {
-        matches = filterApps(applications, searchQuery);
+        matches = filterApps(applications, searchQuery, &history);
         firstRow = selectedRow = 0;
         launchFailed = false;
     };
@@ -120,6 +122,8 @@ int main(int argc, char* argv[])
         {
             if (launchApplication(*matches[selectedRow]))
             {
+                if (!history.recordLaunch(matches[selectedRow]->path))
+                    TraceLog(LOG_WARNING, "Could not save launch history");
                 if (!desktop::hide())
                     break;
                 searchQuery.clear();

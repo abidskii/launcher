@@ -18,13 +18,16 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(raylib)
 
+add_library(launcher_search STATIC src/search.cpp src/usage_history.cpp)
+target_include_directories(launcher_search PUBLIC include)
+target_link_libraries(launcher_search PRIVATE shell32 ole32 uuid)
+
 add_executable(launcher
     src/main.cpp
     src/app_indexer.cpp
     src/app_launcher.cpp
     src/app_icon.cpp
     src/desktop.cpp
-    src/search.cpp
 )
 target_include_directories(launcher PRIVATE include)
 
@@ -34,16 +37,19 @@ if(MSVC)
     target_link_options(launcher PRIVATE "$<$<CONFIG:Release>:/ENTRY:mainCRTStartup>")
 endif()
 
-target_link_libraries(launcher PRIVATE raylib shell32 ole32 uuid comctl32 windowscodecs)
+target_link_libraries(launcher PRIVATE launcher_search raylib shell32 ole32 uuid comctl32 windowscodecs)
 
 enable_testing()
-add_executable(search_tests tests/search_tests.cpp src/search.cpp)
-target_include_directories(search_tests PRIVATE include)
+add_executable(search_tests tests/search_tests.cpp)
+target_link_libraries(search_tests PRIVATE launcher_search)
 add_test(NAME search_ranking COMMAND search_tests)
+add_executable(history_tests tests/history_tests.cpp)
+target_link_libraries(history_tests PRIVATE launcher_search)
+add_test(NAME usage_history COMMAND history_tests)
 
 add_executable(launcher_bench EXCLUDE_FROM_ALL
     benchmarks/bench.cpp benchmarks/probe.cpp
-    src/app_icon.cpp src/app_indexer.cpp src/search.cpp
+    src/app_icon.cpp src/app_indexer.cpp
 )
 target_include_directories(launcher_bench PRIVATE include)
-target_link_libraries(launcher_bench PRIVATE raylib shell32 ole32 uuid windowscodecs psapi)
+target_link_libraries(launcher_bench PRIVATE launcher_search raylib shell32 ole32 uuid windowscodecs psapi)

@@ -1,6 +1,7 @@
 #include "probe.hpp"
 #include "results.hpp"
 #include "search.hpp"
+#include "usage_history.hpp"
 #include <chrono>
 #include <iomanip>
 #include <iostream>
@@ -27,6 +28,7 @@ int main()
               << "stage,iterations,elapsed_ms,resident_mib,private_mib,handles\n";
     sample("initial", 0, start);
     const auto apps = indexApplications();
+    const UsageHistory history;
     sample("indexed", static_cast<int>(apps.size()), start);
     if (apps.empty())
         return 1;
@@ -38,7 +40,7 @@ int main()
         return 1;
     prepareWindow(GetWindowHandle());
     sample("window", 1, start);
-    auto matches = filterApps(apps, "");
+    auto matches = filterApps(apps, "", &history);
     IconCache icons;
     const int count = static_cast<int>(matches.size());
     int first = 0, selected = 0;
@@ -55,7 +57,7 @@ int main()
     const auto searchStart = Clock::now();
     for (int i = 0; i < 10000; ++i)
     {
-        auto results = filterApps(apps, queries[i % std::size(queries)]);
+        auto results = filterApps(apps, queries[i % std::size(queries)], &history);
         if (results.size() > apps.size())
             return 2;
     }
