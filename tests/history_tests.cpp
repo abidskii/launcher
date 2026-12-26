@@ -39,6 +39,10 @@ int main()
     check(filterApps(apps, "tas", &restored).front() == &apps[2], "Frequency for matching prefixes");
     check(filterApps(apps, "task", &restored).front() == &apps[0], "Exact match always wins");
     check(filterApps(apps, "manager", &restored).size() == 1, "History cannot add nonmatches");
+    auto merged = apps;
+    merged[3].duplicatePaths.push_back(merged[2].path);
+    merged.erase(merged.begin() + 2);
+    check(filterApps(merged, "", &restored).front() == &merged.back(), "Merged shortcut retains usage");
     UsageHistory unavailable(file / "invalid.tsv");
     check(!unavailable.recordLaunch(apps[1].path) && unavailable.lookup(apps[1].path).count == 1,
           "Unavailable storage keeps session ranking");

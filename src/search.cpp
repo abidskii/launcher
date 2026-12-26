@@ -92,8 +92,20 @@ std::vector<const Application*> filterApps(
     {
         const auto rank = needle.empty() ? std::optional{Rank{Match::exact}}
                                          : rankName(lowercase(app.name), needle);
-        if (rank)
-            ranked.push_back({*rank, history ? history->lookup(app.path) : Usage{}, &app});
+        if (!rank)
+            continue;
+        Usage usage{};
+        if (history)
+        {
+            usage = history->lookup(app.path);
+            for (const auto& path : app.duplicatePaths)
+            {
+                const auto other = history->lookup(path);
+                usage.count += other.count;
+                usage.lastLaunchMs = std::max(usage.lastLaunchMs, other.lastLaunchMs);
+            }
+        }
+        ranked.push_back({*rank, usage, &app});
     }
     // Preserve the index's alphabetical order for ties.
     std::ranges::stable_sort(ranked, [](const Result& a, const Result& b) {

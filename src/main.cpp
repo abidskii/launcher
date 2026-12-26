@@ -2,6 +2,7 @@
 #include "app_indexer.hpp"
 #include "app_launcher.hpp"
 #include "desktop.hpp"
+#include "index_watcher.hpp"
 #include "search.hpp"
 #include "usage_history.hpp"
 #include "raylib.h"
@@ -15,10 +16,10 @@
 
 int main(int argc, char* argv[])
 {
-    const auto applications = indexApplications();
     UsageHistory history;
     if (argc >= 2 && std::string_view(argv[1]) == "--list-apps")
     {
+        const auto applications = indexApplications();
         for (const auto* app : filterApps(applications, argc > 2 ? argv[2] : "", &history))
             std::cout << app->name << '\n';
         return 0;
@@ -37,8 +38,16 @@ int main(int argc, char* argv[])
 
     SetTargetFPS(60);
 
-    // The index stays fixed, so each application's address is a stable cache key.
+    IndexWatcher watcher(GetWindowHandle());
+    std::vector<Application> applications;
+    bool indexing = true;
     IconCache icons;
+    const auto clearIcons = [&] {
+        for (const auto& [app, texture] : icons)
+            if (texture.id)
+                UnloadTexture(texture);
+        icons.clear();
+    };
     std::future<AppIcon> pendingIcon;
     const Application* loading = nullptr;
 
@@ -56,6 +65,30 @@ int main(int argc, char* argv[])
 
     while (!WindowShouldClose())
     {
+        bool selectionRemoved = false;
+        if (auto update = watcher.takeUpdate())
+        {
+            const auto selection = matches.empty() ? std::wstring{} : matches[selectedRow]->path;
+            const int rowOffset = selectedRow - firstRow;
+            loading = nullptr; // Discard any pending icon from the previous index.
+            clearIcons();
+            applications = std::move(*update);
+            indexing = false;
+            resetResults();
+            if (!selection.empty() && !desktop::hidden())
+            {
+                const auto found = std::ranges::find(matches, selection, &Application::path);
+                if (found != matches.end())
+                {
+                    selectedRow = static_cast<int>(found - matches.begin());
+                    const int lastPage = std::max(0, static_cast<int>(matches.size()) - visibleRows);
+                    firstRow = std::clamp(selectedRow - rowOffset, 0, lastPage);
+                }
+                else
+                    selectionRemoved = true;
+            }
+        }
+
         if (desktop::hidden())
         {
             desktop::waitForInput();
@@ -118,7 +151,7 @@ int main(int argc, char* argv[])
         if (selectedRow != previousRow)
             launchFailed = false;
 
-        if (count > 0 && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)))
+        if (!selectionRemoved && count > 0 && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)))
         {
             if (launchApplication(*matches[selectedRow]))
             {
@@ -134,13 +167,14 @@ int main(int argc, char* argv[])
         }
 
         // Keep shell calls off the UI thread and GPU operations on it.
-        if (loading && pendingIcon.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+        if (pendingIcon.valid() && pendingIcon.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
         {
             AppIcon icon = pendingIcon.get();
-            icons.emplace(loading, uploadIcon(icon));
+            if (loading)
+                icons.emplace(loading, uploadIcon(icon));
             loading = nullptr;
         }
-        for (int i = firstRow; !loading && i < endRow; ++i)
+        for (int i = firstRow; !pendingIcon.valid() && i < endRow; ++i)
         {
             if (!icons.contains(matches[i]))
             {
@@ -167,7 +201,9 @@ int main(int argc, char* argv[])
                      35, 20, primary);
         EndScissorMode();
 
-        if (count == 0)
+        if (indexing)
+            DrawText("Finding applications...", 35, 100, 20, muted);
+        else if (count == 0)
             DrawText(applications.empty() ? "No shortcuts found" : "No matching applications",
                      35, 100, 20, muted);
 
@@ -182,15 +218,14 @@ int main(int argc, char* argv[])
             DrawText("Arrows or click to select   |   Enter to open", 380, 415, 16, muted);
 
         // EndDrawing swaps buffers before waiting. Poll while an icon is still loading.
-        if (!loading)
+        if (!pendingIcon.valid())
             EnableEventWaiting();
         EndDrawing();
         DisableEventWaiting();
     }
 
-    for (const auto& [app, texture] : icons)
-        if (texture.id)
-            UnloadTexture(texture);
+    watcher.stop();
+    clearIcons();
     desktop::detach();
     CloseWindow();
 
