@@ -1,12 +1,16 @@
+#include "app_icon.hpp"
 #include "app_indexer.hpp"
 #include "app_launcher.hpp"
 #include "desktop.hpp"
 #include "raylib.h"
 #include <algorithm>
 #include <cctype>
+#include <chrono>
+#include <future>
 #include <iostream>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 static std::vector<const Application*> filterApps(
@@ -47,6 +51,11 @@ int main(int argc, char* argv[])
     desktop::attach(GetWindowHandle());
 
     SetTargetFPS(60);
+
+    // The index stays fixed, so each application's address is a stable cache key.
+    std::unordered_map<const Application*, Texture2D> icons;
+    std::future<AppIcon> pendingIcon;
+    const Application* loading = nullptr;
 
     Rectangle searchBar = {20, 20, 760, 50};
     std::string searchQuery;
@@ -143,6 +152,30 @@ int main(int argc, char* argv[])
             launchFailed = true;
         }
 
+        // Keep shell calls off the UI thread and GPU operations on it.
+        if (loading && pendingIcon.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+        {
+            AppIcon icon = pendingIcon.get();
+            Texture2D texture{};
+            if (!icon.rgba.empty())
+            {
+                texture = LoadTextureFromImage({icon.rgba.data(), icon.width, icon.height, 1,
+                                                PIXELFORMAT_UNCOMPRESSED_R8G8B8A8});
+                if (texture.id)
+                    SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
+            }
+            icons.emplace(loading, texture);
+            loading = nullptr;
+        }
+        for (int i = firstRow; !loading && i < endRow; ++i)
+        {
+            if (!icons.contains(matches[i]))
+            {
+                loading = matches[i];
+                pendingIcon = std::async(std::launch::async, readAppIcon, loading->path);
+            }
+        }
+
         BeginDrawing();
 
         ClearBackground(Color{24, 19, 33, 255});
@@ -177,7 +210,12 @@ int main(int argc, char* argv[])
                                      Color{91, 63, 128, 255});
                 DrawRectangle(25, y + 9, 3, 22, Color{225, 186, 255, 255});
             }
-            DrawText(matches[i]->name.c_str(), 35, y + 10, 20, i == selectedRow ? WHITE : primary);
+            const auto icon = icons.find(matches[i]);
+            if (icon != icons.end() && icon->second.id)
+                DrawTextureEx(icon->second, {36, float(y + 7)}, 0, 26.0f / icon->second.width, WHITE);
+            else
+                DrawRectangleRounded({39, float(y + 10), 20, 20}, 0.35f, 6, muted);
+            DrawText(matches[i]->name.c_str(), 75, y + 10, 20, i == selectedRow ? WHITE : primary);
         }
         EndScissorMode();
 
@@ -192,6 +230,9 @@ int main(int argc, char* argv[])
         EndDrawing();
     }
 
+    for (const auto& [app, texture] : icons)
+        if (texture.id)
+            UnloadTexture(texture);
     desktop::detach();
     CloseWindow();
 

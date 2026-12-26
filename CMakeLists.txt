@@ -18,7 +18,13 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(raylib)
 
-add_executable(launcher src/main.cpp src/app_indexer.cpp src/app_launcher.cpp src/desktop.cpp)
+add_executable(launcher
+    src/main.cpp
+    src/app_indexer.cpp
+    src/app_launcher.cpp
+    src/app_icon.cpp
+    src/desktop.cpp
+)
 target_include_directories(launcher PRIVATE include)
 
 set_target_properties(launcher PROPERTIES WIN32_EXECUTABLE "$<CONFIG:Release>")
@@ -27,4 +33,4 @@ if(MSVC)
     target_link_options(launcher PRIVATE "$<$<CONFIG:Release>:/ENTRY:mainCRTStartup>")
 endif()
 
-target_link_libraries(launcher PRIVATE raylib shell32 ole32 uuid comctl32)
+target_link_libraries(launcher PRIVATE raylib shell32 ole32 uuid comctl32 windowscodecs)
