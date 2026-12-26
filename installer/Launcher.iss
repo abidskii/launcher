@@ -1,8 +1,9 @@
-#define AppVersion "1.0.0"
+#define AppVersion "1.0.0-beta.1"
 [Setup]
 AppId=abidskii.Launcher
 AppName=Launcher
 AppVersion={#AppVersion}
+VersionInfoVersion=1.0.0.1
 AppVerName=Launcher {#AppVersion} (Experimental)
 AppPublisher=abidskii
 DefaultDirName={localappdata}\Programs\abidskii\Launcher
@@ -23,8 +24,8 @@ RestartApplications=no
 CloseApplications=no
 
 [Messages]
-WizardLicense=Experimental software
-LicenseLabel=Launcher is an unfinished, AI-assisted project.
+WizardLicense=Experimental beta - use at your own risk
+LicenseLabel=Launcher is an unfinished, AI-assisted personal project.
 LicenseLabel3=Read this warning before deciding whether to install Launcher.
 LicenseAccepted=I &understand the risks and choose to continue.
 LicenseNotAccepted=I &do not want to continue.

@@ -1,15 +1,19 @@
-# Launcher
-
-A keyboard-first app launcher for Windows x64, built with C++20 and raylib. Press **Ctrl+Space**, type part of an app's name, and press **Enter** to open it.
+# Launcher · Experimental beta
 
 > [!WARNING]
-> Launcher is an experimental personal project. Much of the code was generated with AI. Testing has been limited, and the software has not had an independent security audit. Bugs could cause crashes or open the wrong app. Save your work, check the selected result, and use Launcher at your own risk. Read the [experimental software notice](installer/Experimental.txt) before installing.
+> **Use Launcher at your own risk.** This is an unfinished personal project for testing. It is not a complete, production-ready product. Much of the code was generated with AI. Testing has been limited, and there has been no independent security audit. Bugs could cause crashes or open the wrong app. Save your work and avoid relying on Launcher for critical tasks.
+>
+> The installer and app are **unsigned**. Keep Windows security protections enabled. Read the [experimental software notice](installer/Experimental.txt) and [privacy notice](installer/Privacy.txt) before installing.
+
+Launcher is a keyboard-first app launcher for Windows x64, built with C++20 and raylib. Press **Ctrl+Space**, type part of an app's name, and press **Enter** to open it.
+
+![Launcher showing a search for Paint](docs/paint.png)
 
 ## Install and run
 
-If you have the Windows installer, quit any running copy of Launcher from its tray menu first. The current installer and executable are unsigned. Only run a copy you trust.
+Get the [v1.0.0-beta.1 prerelease and checksums](https://github.com/abidskii/launcher/releases/tag/v1.0.0-beta.1). Quit any running copy of Launcher from its tray menu first.
 
-1. Run `Launcher-1.0.0-windows-x64-setup.exe` and review the warning and privacy notice.
+1. Run `Launcher-1.0.0-beta.1-windows-x64-setup.exe` and review the warning and privacy notice.
 2. Choose whether to start Launcher at sign-in and remember app launches locally. Both options are off by default.
 3. Open **Launcher (abidskii)** from the Windows Start menu.
 
@@ -33,6 +37,8 @@ Launcher stays in the tray after opening an app. If another program already uses
 Launcher indexes Start menu shortcuts for your account and all users, plus packaged apps registered with Windows, such as Paint and Calculator. It merges equivalent shortcuts and keeps entries with different launch arguments separate.
 
 Try `vsc` for Visual Studio Code, `gchr` for Google Chrome, or `cmd` for Command Prompt. Fuzzy search matches letters in order, so you can skip letters. Search relevance takes priority over launch history.
+
+![Launcher matching Calculator with a partial search](docs/calculator.png)
 
 If an app is missing, check whether it appears in Start. Launcher watches the Start menu folders for shortcut changes. If a newly installed Store app doesn't appear, quit and reopen Launcher to refresh the index. For a portable app, add a shortcut to your Start menu Programs folder.
 

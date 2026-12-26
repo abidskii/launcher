@@ -1,7 +1,9 @@
-Launcher is an unfinished personal project. Much of the code was generated with AI.
+EXPERIMENTAL BETA - USE AT YOUR OWN RISK
+
+Launcher is an unfinished personal project for testing. It is not a complete, production-ready product. Much of the code was generated with AI.
 
 Testing has been limited. Bugs could cause crashes, open the wrong app, or interrupt your work. The software has not had an independent security audit.
 
 Save your work before trying Launcher. Avoid relying on it for critical tasks. On a work computer, check with your IT team first.
 
-Use Launcher at your own risk. If you are uncomfortable with these risks, cancel setup.
+The installer and app are unsigned. Do not disable security protections to run them. If you are uncomfortable with these risks, cancel setup.
